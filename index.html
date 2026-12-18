@@ -1,0 +1,1789 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>LumiBooth Studio</title>
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>📷</text></svg>">
+    <style>
+        :root {
+            --primary: #e11d48;
+            --primary-soft: #ffe4e6;
+            --bg: #fff5f7;
+            --surface: rgba(255, 255, 255, 0.94);
+            --text: #1e293b;
+            --muted: #64748b;
+            --border: #e2e8f0;
+            --radius: 22px;
+        }
+
+        * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+        body {
+            margin: 0;
+            padding: 16px;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            background: radial-gradient(circle at top left, var(--primary-soft), var(--bg) 55%, #ffffff 100%);
+            color: var(--text);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            overflow-x: hidden;
+        }
+
+        /* --- ADMIN STUDIO BAR --- */
+        #adminBar {
+            display: none;
+            width: 100%;
+            max-width: 1120px;
+            background: #0f172a;
+            color: #f8fafc;
+            border-radius: 16px;
+            padding: 12px 18px;
+            margin-bottom: 14px;
+            box-shadow: 0 10px 30px rgba(15, 23, 42, 0.25);
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+        #adminBar.active { display: flex; }
+        .admin-badge {
+            display: inline-flex; align-items: center; gap: 8px;
+            font-weight: 700; font-size: 14px; color: #38bdf8;
+        }
+        .admin-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+        .btn-admin {
+            border: none; border-radius: 10px; padding: 8px 14px; font-size: 13px;
+            font-weight: 600; cursor: pointer; transition: 0.2s;
+            display: inline-flex; align-items: center; gap: 6px;
+        }
+        .btn-admin-primary { background: #38bdf8; color: #0f172a; }
+        .btn-admin-success { background: #22c55e; color: #052e16; }
+        .btn-admin-warn { background: #f59e0b; color: #451a03; }
+        .btn-admin-ghost { background: #1e293b; color: #e2e8f0; border: 1px solid #334155; }
+        .btn-admin:hover { filter: brightness(1.08); transform: translateY(-1px); }
+
+        /* --- ADMIN DRAWER MODAL --- */
+        #adminModal {
+            display: none;
+            position: fixed; inset: 0; z-index: 1000;
+            background: rgba(15, 23, 42, 0.65);
+            backdrop-filter: blur(4px);
+            align-items: center; justify-content: center;
+            padding: 16px;
+        }
+        #adminModal.active { display: flex; }
+        .admin-panel {
+            background: #ffffff; color: #0f172a;
+            width: 100%; max-width: 760px; max-height: 90vh;
+            overflow-y: auto; border-radius: 20px; padding: 24px;
+            box-shadow: 0 25px 60px rgba(0, 0, 0, 0.3);
+        }
+        .admin-panel h2 { margin: 0 0 16px 0; font-size: 20px; display: flex; justify-content: space-between; align-items: center; }
+        .admin-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 14px; }
+        @media (max-width: 640px) { .admin-grid { grid-template-columns: 1fr; } }
+        .field { display: flex; flex-direction: column; gap: 6px; }
+        .field label { font-size: 12px; font-weight: 700; color: #475569; text-transform: uppercase; letter-spacing: 0.4px; }
+        .field input[type="text"], .field input[type="number"], .field select {
+            padding: 10px 12px; border: 1.5px solid #cbd5e1; border-radius: 10px;
+            font-size: 14px; outline: none; background: #fff;
+        }
+        .field input:focus, .field select:focus { border-color: var(--primary); }
+        .admin-section {
+            margin-top: 20px; padding-top: 16px; border-top: 1px dashed #cbd5e1;
+        }
+        .custom-frame-list {
+            display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+            gap: 10px; margin-top: 12px;
+        }
+        .custom-frame-item {
+            border: 1.5px solid #e2e8f0; border-radius: 12px; padding: 8px;
+            text-align: center; background: #f8fafc; position: relative;
+        }
+        .custom-frame-item img { width: 100%; height: 90px; object-fit: contain; border-radius: 6px; background: #e2e8f0; }
+        .del-frame-btn {
+            position: absolute; top: 4px; right: 4px; background: #ef4444; color: #fff;
+            border: none; border-radius: 50%; width: 22px; height: 22px; cursor: pointer; font-size: 12px;
+        }
+
+        /* --- MAIN APP SHELL --- */
+        .app-card {
+            background: var(--surface);
+            width: 100%;
+            max-width: 1120px;
+            border-radius: var(--radius);
+            padding: 24px;
+            box-shadow: 0 20px 50px rgba(15, 23, 42, 0.08);
+            border: 1px solid rgba(255, 255, 255, 0.8);
+            backdrop-filter: blur(12px);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+        @media (max-width: 640px) { .app-card { padding: 16px; border-radius: 18px; } }
+
+        .brand-header {
+            width: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            border-bottom: 1px solid var(--border);
+            padding-bottom: 14px;
+            margin-bottom: 20px;
+            gap: 12px;
+            flex-wrap: wrap;
+        }
+        .brand-title-wrap { display: flex; align-items: center; gap: 10px; }
+        .brand-logo {
+            width: 40px; height: 40px; border-radius: 12px;
+            background: var(--primary); color: #fff;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 20px; font-weight: 800; overflow: hidden;
+        }
+        .brand-logo img { width: 100%; height: 100%; object-fit: cover; }
+        .brand-name { margin: 0; font-size: 1.35rem; font-weight: 800; color: var(--text); }
+        .brand-sub { margin: 0; font-size: 12px; color: var(--muted); }
+
+        .stepper { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+        .step-pill {
+            font-size: 12px; font-weight: 600; padding: 5px 11px;
+            border-radius: 999px; background: #f1f5f9; color: var(--muted);
+        }
+        .step-pill.active { background: var(--primary); color: #fff; }
+        .step-pill.done { background: var(--primary-soft); color: var(--primary); }
+
+        .screen { display: none; width: 100%; flex-direction: column; align-items: center; }
+        .screen.active { display: flex; animation: fadeIn 0.3s ease; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+
+        /* --- BUTTONS --- */
+        .btn {
+            background: var(--primary); color: #fff; border: none;
+            padding: 12px 24px; border-radius: 14px; font-size: 15px; font-weight: 700;
+            cursor: pointer; transition: all 0.18s ease;
+            display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+            box-shadow: 0 6px 18px rgba(0, 0, 0, 0.12);
+        }
+        .btn:hover:not(:disabled) { filter: brightness(1.06); transform: translateY(-2px); }
+        .btn:disabled { opacity: 0.45; cursor: not-allowed; transform: none; box-shadow: none; }
+        .btn-outline {
+            background: #fff; color: var(--text); border: 1.5px solid var(--border);
+            box-shadow: none;
+        }
+        .btn-outline:hover:not(:disabled) { border-color: var(--primary); color: var(--primary); background: var(--bg); }
+        .btn-sm { padding: 8px 14px; font-size: 13px; border-radius: 10px; }
+
+        /* --- WELCOME --- */
+        .hero-box { text-align: center; padding: 28px 12px; max-width: 620px; }
+        .hero-icon {
+            width: 84px; height: 84px; border-radius: 26px; margin: 0 auto 18px;
+            background: var(--primary-soft); color: var(--primary);
+            display: flex; align-items: center; justify-content: center; font-size: 42px;
+        }
+        .hero-box h2 { margin: 0 0 10px; font-size: 2rem; line-height: 1.2; }
+        .hero-box p { margin: 0 0 24px; color: var(--muted); font-size: 15px; line-height: 1.6; }
+        .feature-chips { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-bottom: 26px; }
+        .chip {
+            background: #f8fafc; border: 1px solid var(--border); padding: 6px 12px;
+            border-radius: 999px; font-size: 13px; color: #334155; font-weight: 500;
+        }
+
+        /* --- LAYOUT PICKER --- */
+        .layout-grid {
+            display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+            gap: 16px; width: 100%; margin: 16px 0 24px;
+        }
+        .layout-option {
+            background: #fff; border: 2px solid var(--border); border-radius: 18px;
+            padding: 18px 14px; text-align: center; cursor: pointer; transition: 0.2s;
+            display: flex; flex-direction: column; align-items: center;
+        }
+        .layout-option:hover, .layout-option.selected {
+            border-color: var(--primary); background: var(--bg);
+            transform: translateY(-3px); box-shadow: 0 10px 24px rgba(0, 0, 0, 0.06);
+        }
+        .layout-preview-box {
+            display: grid; gap: 5px; background: #e2e8f0; padding: 7px;
+            border-radius: 8px; margin-bottom: 12px;
+        }
+        .layout-cell { background: var(--primary); border-radius: 3px; opacity: 0.85; }
+
+        /* --- CAMERA --- */
+        .camera-stage {
+            width: 100%; max-width: 720px; display: flex; flex-direction: column; align-items: center; gap: 14px;
+        }
+        .video-container {
+            position: relative; width: 100%; aspect-ratio: 4 / 3;
+            border-radius: 20px; overflow: hidden; background: #0f172a;
+            box-shadow: 0 14px 35px rgba(15, 23, 42, 0.2);
+        }
+        video {
+            width: 100%; height: 100%; object-fit: cover; transition: filter 0.25s ease;
+        }
+        video.mirrored { transform: scaleX(-1); }
+        .flash {
+            position: absolute; inset: 0; background: #fff; opacity: 0; pointer-events: none;
+        }
+        .flash.active { animation: flashAnim 0.28s ease-out; }
+        @keyframes flashAnim { 0% { opacity: 0.95; } 100% { opacity: 0; } }
+        .countdown {
+            position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);
+            font-size: 108px; color: #fff; font-weight: 900;
+            text-shadow: 0 6px 24px rgba(0, 0, 0, 0.55); display: none;
+        }
+        .shot-counter-badge {
+            position: absolute; top: 14px; left: 14px;
+            background: rgba(15, 23, 42, 0.72); color: #fff;
+            padding: 6px 12px; border-radius: 999px; font-size: 13px; font-weight: 700;
+        }
+        .camera-toolbar {
+            display: flex; flex-wrap: wrap; gap: 10px; width: 100%;
+            justify-content: space-between; align-items: center;
+            background: #f8fafc; padding: 12px; border-radius: 16px; border: 1px solid var(--border);
+        }
+        .camera-toolbar select {
+            padding: 9px 12px; border-radius: 10px; border: 1.5px solid var(--border);
+            font-size: 14px; background: #fff; outline: none; cursor: pointer;
+        }
+        .mini-strip-preview {
+            display: flex; gap: 8px; overflow-x: auto; width: 100%; padding: 4px 0;
+        }
+        .mini-strip-preview img {
+            width: 72px; height: 54px; object-fit: cover; border-radius: 8px;
+            border: 2px solid var(--primary); flex-shrink: 0;
+        }
+
+        /* --- PICKER --- */
+        .picker-grid {
+            display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+            gap: 12px; width: 100%; margin: 16px 0;
+        }
+        .photo-thumbnail {
+            position: relative; border-radius: 14px; overflow: hidden;
+            cursor: pointer; border: 3px solid transparent; transition: 0.18s;
+            aspect-ratio: 4 / 3; background: #0f172a;
+        }
+        .photo-thumbnail img { width: 100%; height: 100%; object-fit: cover; }
+        .photo-thumbnail.selected { border-color: var(--primary); transform: scale(0.97); }
+        .photo-badge {
+            position: absolute; top: 8px; right: 8px; background: var(--primary); color: #fff;
+            width: 28px; height: 28px; border-radius: 50%; display: none;
+            align-items: center; justify-content: center; font-size: 13px; font-weight: 800;
+            box-shadow: 0 3px 10px rgba(0, 0, 0, 0.35);
+        }
+        .photo-thumbnail.selected .photo-badge { display: flex; }
+
+        /* --- EDITOR --- */
+        .editor-layout {
+            display: grid; grid-template-columns: minmax(280px, 1fr) 380px;
+            gap: 28px; width: 100%; align-items: start;
+        }
+        @media (max-width: 860px) { .editor-layout { grid-template-columns: 1fr; } }
+
+        .canvas-stage {
+            display: flex; flex-direction: column; align-items: center; gap: 10px;
+            background: #f1f5f9; padding: 20px; border-radius: 20px; border: 1px solid var(--border);
+        }
+        #finalCanvas {
+            max-width: 100%; max-height: 68vh; border-radius: 12px;
+            box-shadow: 0 12px 32px rgba(15, 23, 42, 0.18);
+            cursor: grab; touch-action: none;
+        }
+        #finalCanvas:active { cursor: grabbing; }
+
+        .editor-sidebar {
+            display: flex; flex-direction: column; gap: 16px;
+            background: #fff; border: 1px solid var(--border); border-radius: 18px; padding: 18px;
+        }
+        .editor-tabs {
+            display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px;
+            background: #f1f5f9; padding: 4px; border-radius: 12px;
+        }
+        .editor-tab-btn {
+            border: none; background: transparent; padding: 8px 6px; border-radius: 9px;
+            font-size: 13px; font-weight: 700; color: var(--muted); cursor: pointer;
+        }
+        .editor-tab-btn.active { background: #fff; color: var(--primary); box-shadow: 0 2px 6px rgba(0, 0, 0, 0.06); }
+        .editor-tab-pane { display: none; flex-direction: column; gap: 14px; }
+        .editor-tab-pane.active { display: flex; }
+
+        .frame-grid {
+            display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px;
+            max-height: 310px; overflow-y: auto; padding-right: 4px;
+        }
+        .frame-card {
+            border: 2px solid var(--border); border-radius: 12px; padding: 8px;
+            text-align: center; cursor: pointer; transition: 0.18s; background: #fff;
+            display: flex; flex-direction: column; align-items: center; gap: 6px;
+        }
+        .frame-card:hover, .frame-card.active {
+            border-color: var(--primary); background: var(--bg);
+        }
+        .frame-thumb {
+            width: 100%; height: 74px; border-radius: 8px;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 12px; font-weight: 700; overflow: hidden; border: 1px solid #e2e8f0;
+        }
+        .frame-thumb img { width: 100%; height: 100%; object-fit: contain; background: #f8fafc; }
+
+        .sticker-palette {
+            display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px;
+        }
+        .sticker-btn {
+            font-size: 24px; padding: 8px; border-radius: 10px;
+            border: 1.5px solid var(--border); background: #fff; cursor: pointer; transition: 0.15s;
+        }
+        .sticker-btn:hover { border-color: var(--primary); transform: scale(1.08); }
+
+        .color-swatches { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+        .swatch {
+            width: 28px; height: 28px; border-radius: 50%; cursor: pointer;
+            border: 2px solid #cbd5e1; transition: 0.15s;
+        }
+        .swatch:hover { transform: scale(1.12); }
+
+        .export-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 4px; }
+        .export-actions .btn-full { grid-column: 1 / -1; }
+
+        /* --- FILTERS --- */
+        .filter-normal { filter: none; }
+        .filter-bright { filter: brightness(1.14) contrast(1.06) saturate(1.12); }
+        .filter-korean { filter: brightness(1.12) contrast(0.95) saturate(1.08) hue-rotate(-3deg); }
+        .filter-pastel { filter: brightness(1.1) contrast(0.9) saturate(1.28) sepia(0.08); }
+        .filter-vintage { filter: contrast(1.18) sepia(0.35) brightness(0.95); }
+        .filter-bw { filter: grayscale(1) contrast(1.18) brightness(1.04); }
+        .filter-cool { filter: brightness(1.04) contrast(1.05) saturate(0.92) hue-rotate(8deg); }
+        .filter-warm { filter: brightness(1.06) sepia(0.22) saturate(1.25); }
+
+        .toast {
+            position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%) translateY(80px);
+            background: #0f172a; color: #fff; padding: 10px 18px; border-radius: 999px;
+            font-size: 13px; font-weight: 600; z-index: 2000; opacity: 0; transition: 0.28s;
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.25);
+        }
+        .toast.show { transform: translateX(-50%) translateY(0); opacity: 1; }
+
+        /* --- PRINT MODE --- */
+        @media print {
+            body * { visibility: hidden !important; }
+            #finalCanvas, #finalCanvas * { visibility: visible !important; }
+            #finalCanvas {
+                position: fixed !important; top: 50% !important; left: 50% !important;
+                transform: translate(-50%, -50%) !important;
+                max-width: 96vw !important; max-height: 96vh !important;
+                box-shadow: none !important;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- THANH QUẢN TRỊ (CHỈ HIỆN KHI CÓ ?admin=1) -->
+    <div id="adminBar">
+        <div class="admin-badge">🛠️ CHẾ ĐỘ ADMIN STUDIO (Khách thường sẽ không thấy thanh này)</div>
+        <div class="admin-actions">
+            <button class="btn-admin btn-admin-primary" onclick="openAdminModal()">⚙️ Cài đặt Thương hiệu & Khung</button>
+            <button class="btn-admin btn-admin-warn" onclick="exportBrandedHtml()">📦 Xuất file index.html mới</button>
+            <button class="btn-admin btn-admin-success" onclick="exitAdminToGuest()">👁️ Lưu & Về trang khách</button>
+        </div>
+    </div>
+
+    <!-- MODAL CẤU HÌNH ADMIN -->
+    <div id="adminModal">
+        <div class="admin-panel">
+            <h2>
+                <span>🎨 Tùy biến Thương hiệu & Kho Khung</span>
+                <button class="btn-admin btn-admin-ghost" onclick="closeAdminModal()">✕ Đóng</button>
+            </h2>
+
+            <div class="admin-grid">
+                <div class="field">
+                    <label>Tên thương hiệu (Tiêu đề web)</label>
+                    <input type="text" id="cfgBrandName" placeholder="VD: AuraBooth Studio">
+                </div>
+                <div class="field">
+                    <label>Slogan / Mô tả ngắn</label>
+                    <input type="text" id="cfgSlogan" placeholder="VD: Chụp ảnh lấy liền chuẩn Hàn Quốc">
+                </div>
+                <div class="field">
+                    <label>Chữ ký in ở chân ảnh (Watermark)</label>
+                    <input type="text" id="cfgFooterText" placeholder="VD: ✨ LUMIBOOTH STUDIO ✨">
+                </div>
+                <div class="field">
+                    <label>Tên file khi khách tải ảnh</label>
+                    <input type="text" id="cfgFilePrefix" placeholder="VD: LumiBooth">
+                </div>
+                <div class="field">
+                    <label>Màu chủ đạo thương hiệu</label>
+                    <div style="display:flex; gap:8px; align-items:center;">
+                        <input type="color" id="cfgPrimaryColor" style="width:48px; height:40px; border:none; cursor:pointer;">
+                        <input type="text" id="cfgPrimaryHex" style="flex:1;">
+                    </div>
+                </div>
+                <div class="field">
+                    <label>Logo thương hiệu (Upload ảnh vuông)</label>
+                    <div style="display:flex; gap:8px;">
+                        <input type="file" id="cfgLogoUpload" accept="image/*" style="font-size:12px; flex:1;">
+                        <button class="btn-admin btn-admin-ghost" type="button" onclick="clearCustomLogo()">Xóa</button>
+                    </div>
+                </div>
+                <div class="field">
+                    <label>Số tấm chụp mặc định (4 - 10)</label>
+                    <input type="number" id="cfgTotalShots" min="4" max="10">
+                </div>
+                <div class="field">
+                    <label>Cho phép khách tải ảnh từ máy lên?</label>
+                    <select id="cfgAllowUpload">
+                        <option value="true">Có (Camera + Tải ảnh sẵn)</option>
+                        <option value="false">Không (Chỉ dùng Camera tại quầy)</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="admin-section">
+                <h3 style="margin:0 0 8px 0; font-size:16px;">🖼️ Thêm Khung PNG Khoét Lỗ (Tự nhận ô ảnh)</h3>
+                <p style="margin:0 0 12px 0; font-size:13px; color:#64748b;">
+                    Tải lên file PNG có các ô ảnh trong suốt — hệ thống tự động quét và khớp ảnh 100%.
+                </p>
+                <div class="admin-grid">
+                    <div class="field">
+                        <label>Tên hiển thị của khung</label>
+                        <input type="text" id="newFrameName" placeholder="VD: Khung Đám Cưới / Khung Noel">
+                    </div>
+                    <div class="field">
+                        <label>Bố cục áp dụng</label>
+                        <select id="newFrameLayout">
+                            <option value="1x4">Dải 4 (1x4)</option>
+                            <option value="1x3">Dải 3 (1x3)</option>
+                            <option value="2x2">Vuông (2x2)</option>
+                            <option value="2x3">Chữ Nhật (2x3)</option>
+                            <option value="2x4">Chữ Nhật (2x4)</option>
+                        </select>
+                    </div>
+                </div>
+                <div style="display:flex; gap:10px; margin-top:10px; flex-wrap:wrap; align-items:center;">
+                    <input type="file" id="newFrameFile" accept="image/png" style="font-size:13px; flex:1;">
+                    <button class="btn-admin btn-admin-primary" type="button" onclick="addCustomPngFrame()">➕ Thêm khung này</button>
+                </div>
+                <div id="adminFrameList" class="custom-frame-list"></div>
+            </div>
+
+            <div class="admin-section" style="display:flex; justify-content:space-between; flex-wrap:wrap; gap:10px;">
+                <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                    <button class="btn-admin btn-admin-ghost" type="button" onclick="resetDefaultConfig()">🔄 Khôi phục gốc</button>
+                    <button class="btn-admin btn-admin-warn" type="button" onclick="exportBrandedHtml()">📦 Xuất file index.html đóng gói</button>
+                </div>
+                <div style="display:flex; gap:8px;">
+                    <button class="btn-admin btn-admin-primary" type="button" onclick="saveAdminChanges(false)">💾 Lưu tạm</button>
+                    <button class="btn-admin btn-admin-success" type="button" onclick="saveAdminChanges(true)">✅ Lưu & Về trang khách</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- GIAO DIỆN CHÍNH CHO KHÁCH -->
+    <div class="app-card">
+        <header class="brand-header">
+            <div class="brand-title-wrap">
+                <div id="brandLogoBox" class="brand-logo">📷</div>
+                <div>
+                    <h1 id="brandTitle" class="brand-name">LumiBooth Studio</h1>
+                    <p id="brandSubtitle" class="brand-sub">Chụp ảnh lấy liền chuẩn Hàn Quốc</p>
+                </div>
+            </div>
+            <div class="stepper">
+                <span class="step-pill active" data-step="screen-welcome">1. Chào mừng</span>
+                <span class="step-pill" data-step="screen-layout">2. Bố cục</span>
+                <span class="step-pill" data-step="screen-camera">3. Chụp ảnh</span>
+                <span class="step-pill" data-step="screen-picker">4. Chọn ảnh</span>
+                <span class="step-pill" data-step="screen-editor">5. Trang trí</span>
+            </div>
+        </header>
+
+        <!-- BƯỚC 1: CHÀO MỪNG -->
+        <section id="screen-welcome" class="screen active">
+            <div class="hero-box">
+                <div id="heroLogoIcon" class="hero-icon">📸</div>
+                <h2 id="welcomeHeadline">Chào mừng đến với LumiBooth Studio</h2>
+                <p id="welcomeDesc">Tự do tạo dáng với camera trực tiếp hoặc tải ảnh sẵn có, áp bộ lọc Hàn Quốc, dán sticker và tải về ảnh nét căng trong vài giây.</p>
+                <div class="feature-chips">
+                    <span class="chip">🎞️ 5 bố cục chuẩn studio</span>
+                    <span class="chip">✨ 8 bộ lọc màu</span>
+                    <span class="chip">🧸 Dán sticker kéo thả</span>
+                    <span class="chip">🎬 Xuất ảnh HD & Video</span>
+                </div>
+                <button class="btn" onclick="goToScreen('screen-layout')" style="font-size:17px; padding:14px 34px;">
+                    Bắt Đầu Ngay ➔
+                </button>
+            </div>
+        </section>
+
+        <!-- BƯỚC 2: CHỌN BỐ CỤC -->
+        <section id="screen-layout" class="screen">
+            <h2 style="margin:0 0 6px;">Chọn bố cục khung ảnh</h2>
+            <p style="margin:0; color:var(--muted); font-size:14px;">Chọn kiểu dải ảnh bạn muốn ghép trước khi vào buồng chụp</p>
+            <div class="layout-grid">
+                <div class="layout-option selected" onclick="selectLayout('1x4', 1, 4, this)">
+                    <div class="layout-preview-box" style="grid-template-rows: repeat(4, 1fr); width: 48px; height: 136px;">
+                        <div class="layout-cell"></div><div class="layout-cell"></div><div class="layout-cell"></div><div class="layout-cell"></div>
+                    </div>
+                    <strong>Dải 4 (1x4)</strong>
+                    <span style="font-size:12px; color:var(--muted);">4 tấm ảnh</span>
+                </div>
+                <div class="layout-option" onclick="selectLayout('1x3', 1, 3, this)">
+                    <div class="layout-preview-box" style="grid-template-rows: repeat(3, 1fr); width: 48px; height: 108px;">
+                        <div class="layout-cell"></div><div class="layout-cell"></div><div class="layout-cell"></div>
+                    </div>
+                    <strong>Dải 3 (1x3)</strong>
+                    <span style="font-size:12px; color:var(--muted);">3 tấm ảnh</span>
+                </div>
+                <div class="layout-option" onclick="selectLayout('2x2', 2, 2, this)">
+                    <div class="layout-preview-box" style="grid-template-columns: 1fr 1fr; grid-template-rows: 1fr 1fr; width: 96px; height: 96px;">
+                        <div class="layout-cell"></div><div class="layout-cell"></div><div class="layout-cell"></div><div class="layout-cell"></div>
+                    </div>
+                    <strong>Khung Vuông (2x2)</strong>
+                    <span style="font-size:12px; color:var(--muted);">4 tấm ảnh</span>
+                </div>
+                <div class="layout-option" onclick="selectLayout('2x3', 2, 3, this)">
+                    <div class="layout-preview-box" style="grid-template-columns: 1fr 1fr; grid-template-rows: repeat(3, 1fr); width: 96px; height: 112px;">
+                        <div class="layout-cell"></div><div class="layout-cell"></div>
+                        <div class="layout-cell"></div><div class="layout-cell"></div>
+                        <div class="layout-cell"></div><div class="layout-cell"></div>
+                    </div>
+                    <strong>Chữ Nhật (2x3)</strong>
+                    <span style="font-size:12px; color:var(--muted);">6 tấm ảnh</span>
+                </div>
+                <div class="layout-option" onclick="selectLayout('2x4', 2, 4, this)">
+                    <div class="layout-preview-box" style="grid-template-columns: 1fr 1fr; grid-template-rows: repeat(4, 1fr); width: 96px; height: 136px;">
+                        <div class="layout-cell"></div><div class="layout-cell"></div>
+                        <div class="layout-cell"></div><div class="layout-cell"></div>
+                        <div class="layout-cell"></div><div class="layout-cell"></div>
+                        <div class="layout-cell"></div><div class="layout-cell"></div>
+                    </div>
+                    <strong>Chữ Nhật (2x4)</strong>
+                    <span style="font-size:12px; color:var(--muted);">8 tấm ảnh</span>
+                </div>
+            </div>
+
+            <div style="display:flex; gap:12px; flex-wrap:wrap; justify-content:center;">
+                <button class="btn" onclick="startCameraStep()">📷 Vào Chụp Camera</button>
+                <label id="uploadPhotosBtn" class="btn btn-outline" style="cursor:pointer;">
+                    📁 Tải ảnh có sẵn từ máy
+                    <input type="file" id="directPhotoUpload" accept="image/*" multiple hidden onchange="handleDirectUpload(event)">
+                </label>
+            </div>
+        </section>
+
+        <!-- BƯỚC 3: CAMERA -->
+        <section id="screen-camera" class="screen">
+            <div class="camera-stage">
+                <div class="video-container">
+                    <video id="cameraView" autoplay playsinline muted class="mirrored filter-normal"></video>
+                    <div id="flashEffect" class="flash"></div>
+                    <div id="countdownText" class="countdown">3</div>
+                    <div id="shotBadge" class="shot-counter-badge">0 / 8 tấm</div>
+                </div>
+
+                <div class="camera-toolbar">
+                    <div style="display:flex; gap:8px; flex-wrap:wrap; flex:1;">
+                        <select id="filterSelect" title="Bộ lọc màu">
+                            <option value="filter-normal">🌿 Tự Nhiên</option>
+                            <option value="filter-korean">🤍 Sáng Da Hàn Quốc</option>
+                            <option value="filter-bright">✨ Rạng Rỡ</option>
+                            <option value="filter-pastel">🎀 Hồng Pastel</option>
+                            <option value="filter-vintage">🎞️ Phim Vintage</option>
+                            <option value="filter-bw">🖤 Đen Trắng B&W</option>
+                            <option value="filter-cool">❄️ Tông Lạnh</option>
+                            <option value="filter-warm">🌅 Hoàng Hôn Ấm</option>
+                        </select>
+                        <select id="timerSelect" title="Thời gian đếm ngược">
+                            <option value="3">⏱️ 3 giây</option>
+                            <option value="5">⏱️ 5 giây</option>
+                            <option value="1">⚡ 1 giây</option>
+                        </select>
+                        <button class="btn btn-outline btn-sm" type="button" onclick="toggleMirror()" title="Lật gương">🪞 Lật</button>
+                        <button class="btn btn-outline btn-sm" type="button" onclick="switchCameraFacing()" title="Đổi camera">🔄 Đổi Cam</button>
+                    </div>
+                    <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                        <button id="singleShotBtn" class="btn btn-outline btn-sm" type="button" onclick="shootSingleManual()">📸 Chụp 1 tấm</button>
+                        <button id="startShootBtn" class="btn btn-sm" type="button" onclick="startContinuousShooting()">🎬 Chụp Tự Động</button>
+                    </div>
+                </div>
+
+                <div id="miniStripPreview" class="mini-strip-preview"></div>
+
+                <div style="display:flex; gap:10px; flex-wrap:wrap; justify-content:center;">
+                    <button class="btn btn-outline btn-sm" onclick="goToScreen('screen-layout')">⬅ Đổi bố cục</button>
+                    <button id="goToPickerEarlyBtn" class="btn btn-sm" style="display:none;" onclick="renderPhotoPickerScreen()">Tiếp tục chọn ảnh ➔</button>
+                </div>
+            </div>
+        </section>
+
+        <!-- BƯỚC 4: CHỌN ẢNH -->
+        <section id="screen-picker" class="screen">
+            <h2 style="margin:0 0 6px;">Chọn những tấm ưng ý nhất</h2>
+            <p id="pickerInstruction" style="margin:0; color:var(--muted); font-size:14px;"></p>
+            <div id="pickerGrid" class="picker-grid"></div>
+            <div style="display:flex; gap:12px; flex-wrap:wrap; justify-content:center; margin-top:8px;">
+                <button class="btn btn-outline" onclick="retakePhotos()">🔄 Chụp Lại</button>
+                <button class="btn btn-outline" onclick="autoSelectFirstPhotos()">⚡ Chọn nhanh tự động</button>
+                <button id="confirmSelectionBtn" class="btn" onclick="proceedToEditor()" disabled>Tiếp Tục Trang Trí ➔</button>
+            </div>
+        </section>
+
+        <!-- BƯỚC 5: TRÌNH CHỈNH SỬA & XUẤT ẢNH -->
+        <section id="screen-editor" class="screen">
+            <div class="editor-layout">
+                <div class="canvas-stage">
+                    <canvas id="finalCanvas"></canvas>
+                    <span style="font-size:12px; color:var(--muted);">💡 Mẹo: Bạn có thể kéo thả trực tiếp Sticker trên khung ảnh để di chuyển vị trí.</span>
+                </div>
+
+                <div class="editor-sidebar">
+                    <div class="editor-tabs">
+                        <button class="editor-tab-btn active" onclick="switchEditorTab('tab-frames', this)">🖼️ Khung</button>
+                        <button class="editor-tab-btn" onclick="switchEditorTab('tab-style', this)">🎨 Màu & Chữ</button>
+                        <button class="editor-tab-btn" onclick="switchEditorTab('tab-stickers', this)">🧸 Sticker</button>
+                    </div>
+
+                    <!-- TAB KHUNG -->
+                    <div id="tab-frames" class="editor-tab-pane active">
+                        <div id="dynamicFrameGrid" class="frame-grid"></div>
+                        <div class="field">
+                            <label>Đổi bộ lọc màu sau khi chụp</label>
+                            <select id="editorFilterSelect" onchange="onEditorFilterChange(this.value)">
+                                <option value="filter-normal">🌿 Tự Nhiên</option>
+                                <option value="filter-korean">🤍 Sáng Da Hàn Quốc</option>
+                                <option value="filter-bright">✨ Rạng Rỡ</option>
+                                <option value="filter-pastel">🎀 Hồng Pastel</option>
+                                <option value="filter-vintage">🎞️ Phim Vintage</option>
+                                <option value="filter-bw">🖤 Đen Trắng B&W</option>
+                                <option value="filter-cool">❄️ Tông Lạnh</option>
+                                <option value="filter-warm">🌅 Hoàng Hôn Ấm</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <!-- TAB MÀU & CHỮ -->
+                    <div id="tab-style" class="editor-tab-pane">
+                        <div class="field">
+                            <label>Màu viền tùy chỉnh (cho khung cơ bản)</label>
+                            <div class="color-swatches">
+                                <div class="swatch" style="background:#ffffff;" onclick="setCustomFrameColor('#ffffff', '#1e293b')"></div>
+                                <div class="swatch" style="background:#111827;" onclick="setCustomFrameColor('#111827', '#ffffff')"></div>
+                                <div class="swatch" style="background:#ffe4e6;" onclick="setCustomFrameColor('#ffe4e6', '#9f1239')"></div>
+                                <div class="swatch" style="background:#ecfccb;" onclick="setCustomFrameColor('#ecfccb', '#365314')"></div>
+                                <div class="swatch" style="background:#e0f2fe;" onclick="setCustomFrameColor('#e0f2fe', '#075985')"></div>
+                                <div class="swatch" style="background:#f3e8ff;" onclick="setCustomFrameColor('#f3e8ff', '#581c87')"></div>
+                                <input type="color" id="customFrameColorInput" value="#ffffff" onchange="setCustomFrameColor(this.value)" title="Chọn màu bất kỳ" style="width:30px; height:30px; border:none; cursor:pointer;">
+                            </div>
+                        </div>
+                        <div class="field">
+                            <label>Chú thích in dưới ảnh</label>
+                            <input type="text" id="customCaptionInput" placeholder="Để trống dùng chữ ký mặc định..." oninput="drawCompiledCanvas()">
+                        </div>
+                        <label style="display:flex; align-items:center; gap:8px; font-size:14px; font-weight:600; cursor:pointer;">
+                            <input type="checkbox" id="showDateStamp" checked onchange="drawCompiledCanvas()">
+                            Hiển thị ngày chụp (Date Stamp)
+                        </label>
+                    </div>
+
+                    <!-- TAB STICKER -->
+                    <div id="tab-stickers" class="editor-tab-pane">
+                        <p style="margin:0; font-size:13px; color:var(--muted);">Bấm để thêm sticker lên ảnh, sau đó kéo bằng chuột hoặc tay:</p>
+                        <div class="sticker-palette" id="stickerPalette"></div>
+                        <div style="display:flex; gap:8px;">
+                            <button class="btn btn-outline btn-sm" style="flex:1;" onclick="undoSticker()">↩ Xóa sticker cuối</button>
+                            <button class="btn btn-outline btn-sm" style="flex:1;" onclick="clearStickers()">🗑️ Xóa hết</button>
+                        </div>
+                    </div>
+
+                    <!-- NÚT XUẤT THÀNH PHẨM -->
+                    <div class="export-actions">
+                        <button class="btn btn-full" onclick="downloadFinalImage()">⬇️ Tải Ảnh HD (PNG)</button>
+                        <button class="btn btn-outline btn-sm" onclick="downloadRecapVideo()">🎬 Video Recap</button>
+                        <button class="btn btn-outline btn-sm" onclick="window.print()">🖨️ In Ảnh</button>
+                        <button class="btn btn-outline btn-sm" onclick="goToScreen('screen-picker')">⬅ Chọn lại ảnh</button>
+                        <button class="btn btn-outline btn-sm" onclick="resetSession()">🏠 Chụp phiên mới</button>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </div>
+
+    <div id="toast" class="toast"></div>
+
+    <script>
+        // Bắt bản gốc HTML sạch trước khi DOM bị thay đổi để phục vụ tính năng Xuất file đóng gói
+        const PRISTINE_HTML = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
+
+        /*__CONFIG_START__*/
+        const DEFAULT_CONFIG = {
+            brandName: "LumiBooth Studio",
+            slogan: "Chụp ảnh lấy liền chuẩn Hàn Quốc",
+            footerText: "✨ LUMIBOOTH STUDIO ✨",
+            filePrefix: "LumiBooth",
+            primaryColor: "#e11d48",
+            logoBase64: "",
+            totalShots: 8,
+            allowUpload: true,
+            customFrames: []
+        };
+        /*__CONFIG_END__*/
+
+        const STORAGE_KEY = "lumibooth_studio_config_v1";
+
+        const BUILTIN_FRAMES = [
+            { id: 'solid_white', name: 'Trắng Tối Giản', type: 'solid', bg: '#ffffff', text: '#1e293b' },
+            { id: 'solid_black', name: 'Đen Sang Trọng', type: 'solid', bg: '#111827', text: '#f8fafc' },
+            { id: 'solid_pink', name: 'Hồng Pastel', type: 'solid', bg: '#ffe4e6', text: '#9f1239' },
+            { id: 'solid_matcha', name: 'Matcha Latte', type: 'solid', bg: '#e9f5db', text: '#344e41' },
+            { id: 'film_35mm', name: 'Cuộn Phim 35mm', type: 'film', bg: '#18181b', text: '#fbbf24' },
+            { id: 'grid_y2k', name: 'Caro Y2K', type: 'grid', bg: '#f0f9ff', line: '#bae6fd', text: '#0369a1' },
+            { id: 'grad_sunset', name: 'Hoàng Hôn', type: 'gradient', c1: '#fbc2eb', c2: '#a6c1ee', text: '#1e293b' },
+            { id: 'grad_peach', name: 'Đào Ngọt', type: 'gradient', c1: '#ffecd2', c2: '#fcb69f', text: '#7c2d12' }
+        ];
+
+        const FILTER_CONFIGS = {
+            'filter-normal': 'none',
+            'filter-korean': 'brightness(112%) contrast(95%) saturate(108%) hue-rotate(-3deg)',
+            'filter-bright': 'brightness(114%) contrast(106%) saturate(112%)',
+            'filter-pastel': 'brightness(110%) contrast(90%) saturate(128%) sepia(8%)',
+            'filter-vintage': 'contrast(118%) sepia(35%) brightness(95%)',
+            'filter-bw': 'grayscale(100%) contrast(118%) brightness(104%)',
+            'filter-cool': 'brightness(104%) contrast(105%) saturate(92%) hue-rotate(8deg)',
+            'filter-warm': 'brightness(106%) sepia(22%) saturate(125%)'
+        };
+
+        const STICKER_LIST = ['✨', '💖', '🎀', '🧸', '🍒', '⭐', '🦋', '🌸', '🔥', '👑', '🍀', '🫧', '💋', '🥂', '🎉'];
+
+        // Runtime State
+        let appConfig = loadSavedConfig();
+        let currentLayout = { id: '1x4', cols: 1, rows: 4, count: 4 };
+        let currentFrameId = 'solid_white';
+        let customSolidBg = null;
+        let customSolidText = '#1e293b';
+        let currentFilter = 'filter-normal';
+        let isMirrored = true;
+        let currentFacingMode = 'user';
+        let mediaStream = null;
+        let isShooting = false;
+
+        let capturedRawPhotos = [];   // Mảng canvas ảnh gốc chưa dính filter (để đổi filter thoải mái)
+        let selectedPhotoIndices = [];
+        let activeStickers = [];      // { emoji, x, y, size }
+        let draggingStickerIdx = -1;
+        let dragOffset = { x: 0, y: 0 };
+
+        const PHOTO_W = 640;
+        const PHOTO_H = 480;
+
+        const video = document.getElementById('cameraView');
+        const filterSelect = document.getElementById('filterSelect');
+        const canvas = document.getElementById('finalCanvas');
+        const ctx = canvas.getContext('2d');
+
+        // =========================================================================
+        // 1. QUẢN LÝ CẤU HÌNH & CHẾ ĐỘ ĐUÔI ?admin=1
+        // =========================================================================
+        function loadSavedConfig() {
+            try {
+                const raw = localStorage.getItem(STORAGE_KEY);
+                if (!raw) return structuredClone(DEFAULT_CONFIG);
+                return { ...structuredClone(DEFAULT_CONFIG), ...JSON.parse(raw) };
+            } catch {
+                return structuredClone(DEFAULT_CONFIG);
+            }
+        }
+
+        function hexToSoftTint(hex) {
+            const clean = hex.replace('#', '');
+            if (clean.length !== 6) return '#ffe4e6';
+            const r = parseInt(clean.substring(0, 2), 16);
+            const g = parseInt(clean.substring(2, 4), 16);
+            const b = parseInt(clean.substring(4, 6), 16);
+            return `rgba(${r}, ${g}, ${b}, 0.14)`;
+        }
+
+        function applyAppConfig() {
+            document.documentElement.style.setProperty('--primary', appConfig.primaryColor);
+            document.documentElement.style.setProperty('--primary-soft', hexToSoftTint(appConfig.primaryColor));
+            document.title = appConfig.brandName;
+
+            document.getElementById('brandTitle').innerText = appConfig.brandName;
+            document.getElementById('brandSubtitle').innerText = appConfig.slogan;
+            document.getElementById('welcomeHeadline').innerText = `Chào mừng đến với ${appConfig.brandName}`;
+
+            const logoBox = document.getElementById('brandLogoBox');
+            const heroIcon = document.getElementById('heroLogoIcon');
+            if (appConfig.logoBase64) {
+                logoBox.innerHTML = `<img src="${appConfig.logoBase64}" alt="Logo">`;
+                heroIcon.innerHTML = `<img src="${appConfig.logoBase64}" style="width:100%;height:100%;object-fit:cover;border-radius:22px;" alt="Logo">`;
+            } else {
+                logoBox.innerText = '📷';
+                heroIcon.innerText = '📸';
+            }
+
+            document.getElementById('uploadPhotosBtn').style.display = appConfig.allowUpload ? 'inline-flex' : 'none';
+            updateShotBadge();
+        }
+
+        function checkAdminMode() {
+            const params = new URLSearchParams(window.location.search);
+            const isAdmin = params.get('admin') === '1' || params.get('admin') === 'true';
+            document.getElementById('adminBar').classList.toggle('active', isAdmin);
+        }
+
+        function openAdminModal() {
+            document.getElementById('cfgBrandName').value = appConfig.brandName;
+            document.getElementById('cfgSlogan').value = appConfig.slogan;
+            document.getElementById('cfgFooterText').value = appConfig.footerText;
+            document.getElementById('cfgFilePrefix').value = appConfig.filePrefix;
+            document.getElementById('cfgPrimaryColor').value = appConfig.primaryColor;
+            document.getElementById('cfgPrimaryHex').value = appConfig.primaryColor;
+            document.getElementById('cfgTotalShots').value = appConfig.totalShots;
+            document.getElementById('cfgAllowUpload').value = String(appConfig.allowUpload);
+            renderAdminCustomFrameList();
+            document.getElementById('adminModal').classList.add('active');
+        }
+
+        function closeAdminModal() {
+            document.getElementById('adminModal').classList.remove('active');
+        }
+
+        document.getElementById('cfgPrimaryColor').addEventListener('input', (e) => {
+            document.getElementById('cfgPrimaryHex').value = e.target.value;
+        });
+        document.getElementById('cfgPrimaryHex').addEventListener('input', (e) => {
+            if (/^#[0-9A-Fa-f]{6}$/.test(e.target.value)) {
+                document.getElementById('cfgPrimaryColor').value = e.target.value;
+            }
+        });
+
+        document.getElementById('cfgLogoUpload').addEventListener('change', (e) => {
+            const file = e.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = () => {
+                appConfig.logoBase64 = reader.result;
+                applyAppConfig();
+                showToast('✅ Đã nạp logo mới');
+            };
+            reader.readAsDataURL(file);
+        });
+
+        function clearCustomLogo() {
+            appConfig.logoBase64 = '';
+            document.getElementById('cfgLogoUpload').value = '';
+            applyAppConfig();
+            showToast('Đã xóa logo tùy chỉnh');
+        }
+
+        function addCustomPngFrame() {
+            const nameInput = document.getElementById('newFrameName');
+            const layoutSelect = document.getElementById('newFrameLayout');
+            const fileInput = document.getElementById('newFrameFile');
+            const file = fileInput.files[0];
+
+            if (!file) return showToast('⚠️ Vui lòng chọn file khung PNG!');
+            const frameName = nameInput.value.trim() || file.name.replace(/\.png$/i, '');
+
+            const reader = new FileReader();
+            reader.onload = () => {
+                appConfig.customFrames.push({
+                    id: 'custom_' + Date.now(),
+                    name: frameName,
+                    type: 'png',
+                    file: reader.result,
+                    allowedLayouts: [layoutSelect.value]
+                });
+                nameInput.value = '';
+                fileInput.value = '';
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(appConfig));
+                renderAdminCustomFrameList();
+                if (document.getElementById('screen-editor').classList.contains('active')) {
+                    renderFrameGridForCurrentLayout();
+                }
+                showToast(`✅ Đã thêm khung "${frameName}"`);
+            };
+            reader.readAsDataURL(file);
+        }
+
+        function deleteCustomFrame(id) {
+            appConfig.customFrames = appConfig.customFrames.filter(f => f.id !== id);
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(appConfig));
+            renderAdminCustomFrameList();
+            showToast('Đã xóa khung');
+        }
+
+        function renderAdminCustomFrameList() {
+            const wrap = document.getElementById('adminFrameList');
+            wrap.innerHTML = '';
+            if (!appConfig.customFrames.length) {
+                wrap.innerHTML = '<span style="font-size:13px; color:#94a3b8;">Chưa có khung PNG nào được tải lên.</span>';
+                return;
+            }
+            appConfig.customFrames.forEach(f => {
+                const div = document.createElement('div');
+                div.className = 'custom-frame-item';
+                div.innerHTML = `
+                    <button class="del-frame-btn" onclick="deleteCustomFrame('${f.id}')">✕</button>
+                    <img src="${f.file}" alt="${f.name}">
+                    <div style="font-size:12px; font-weight:700; margin-top:4px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${f.name}</div>
+                    <div style="font-size:11px; color:#64748b;">${f.allowedLayouts.join(', ')}</div>
+                `;
+                wrap.appendChild(div);
+            });
+        }
+
+        function collectFormConfig() {
+            appConfig.brandName = document.getElementById('cfgBrandName').value.trim() || DEFAULT_CONFIG.brandName;
+            appConfig.slogan = document.getElementById('cfgSlogan').value.trim() || DEFAULT_CONFIG.slogan;
+            appConfig.footerText = document.getElementById('cfgFooterText').value.trim() || DEFAULT_CONFIG.footerText;
+            appConfig.filePrefix = document.getElementById('cfgFilePrefix').value.trim() || DEFAULT_CONFIG.filePrefix;
+            appConfig.primaryColor = document.getElementById('cfgPrimaryColor').value || DEFAULT_CONFIG.primaryColor;
+            appConfig.totalShots = Math.min(10, Math.max(4, parseInt(document.getElementById('cfgTotalShots').value, 10) || 8));
+            appConfig.allowUpload = document.getElementById('cfgAllowUpload').value === 'true';
+        }
+
+        function saveAdminChanges(exitAfter) {
+            collectFormConfig();
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(appConfig));
+            applyAppConfig();
+            closeAdminModal();
+            if (exitAfter) {
+                exitAdminToGuest();
+            } else {
+                showToast('✅ Đã lưu thay đổi trên trình duyệt');
+            }
+        }
+
+        function exitAdminToGuest() {
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(appConfig));
+            const cleanUrl = window.location.origin + window.location.pathname;
+            window.history.replaceState({}, document.title, cleanUrl);
+            document.getElementById('adminBar').classList.remove('active');
+            closeAdminModal();
+            showToast('👁️ Đã chuyển sang chế độ Khách hàng (ẩn Admin)');
+        }
+
+        function resetDefaultConfig() {
+            if (!confirm('Khôi phục toàn bộ thương hiệu và xóa các khung tải thêm về mặc định?')) return;
+            localStorage.removeItem(STORAGE_KEY);
+            appConfig = structuredClone(DEFAULT_CONFIG);
+            applyAppConfig();
+            openAdminModal();
+            showToast('🔄 Đã khôi phục cài đặt gốc');
+        }
+
+        // Xuất ra 1 file index.html độc lập chứa sẵn toàn bộ cấu hình + khung PNG vừa sửa
+        function exportBrandedHtml() {
+            if (document.getElementById('adminModal').classList.contains('active')) {
+                collectFormConfig();
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(appConfig));
+                applyAppConfig();
+            }
+            const startTag = '/*__CONFIG_' + 'START__*/';
+            const endTag = '/*__CONFIG_' + 'END__*/';
+            const sIdx = PRISTINE_HTML.indexOf(startTag);
+            const eIdx = PRISTINE_HTML.indexOf(endTag);
+
+            if (sIdx === -1 || eIdx === -1) {
+                return showToast('❌ Không tìm thấy vùng nhúng cấu hình!');
+            }
+
+            const safeJson = JSON.stringify(appConfig, null, 2).replace(/<\/script>/gi, '<\\/script>');
+            const builtHtml =
+                PRISTINE_HTML.slice(0, sIdx + startTag.length) +
+                '\n        const DEFAULT_CONFIG = ' + safeJson + ';\n        ' +
+                PRISTINE_HTML.slice(eIdx);
+
+            const blob = new Blob([builtHtml], { type: 'text/html;charset=utf-8' });
+            const link = document.createElement('a');
+            link.href = URL.createObjectURL(blob);
+            link.download = 'index.html';
+            link.click();
+            URL.revokeObjectURL(link.href);
+            showToast('📦 Đã xuất file index.html thương hiệu mới!');
+        }
+
+        // =========================================================================
+        // 2. ĐIỀU HƯỚNG & ÂM THANH MÀN TRẬP
+        // =========================================================================
+        function showToast(msg) {
+            const el = document.getElementById('toast');
+            el.innerText = msg;
+            el.classList.add('show');
+            clearTimeout(el._t);
+            el._t = setTimeout(() => el.classList.remove('show'), 2600);
+        }
+
+        function playShutterSound() {
+            try {
+                const AudioCtx = window.AudioContext || window.webkitAudioContext;
+                const ac = new AudioCtx();
+                const osc = ac.createOscillator();
+                const gain = ac.createGain();
+                osc.type = 'triangle';
+                osc.frequency.setValueAtTime(900, ac.currentTime);
+                osc.frequency.exponentialRampToValueAtTime(140, ac.currentTime + 0.08);
+                gain.gain.setValueAtTime(0.25, ac.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.001, ac.currentTime + 0.09);
+                osc.connect(gain);
+                gain.connect(ac.destination);
+                osc.start();
+                osc.stop(ac.currentTime + 0.09);
+            } catch {}
+        }
+
+        function goToScreen(screenId) {
+            document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+            document.getElementById(screenId).classList.add('active');
+
+            const order = ['screen-welcome', 'screen-layout', 'screen-camera', 'screen-picker', 'screen-editor'];
+            const currentIdx = order.indexOf(screenId);
+            document.querySelectorAll('.step-pill').forEach((pill, i) => {
+                pill.classList.remove('active', 'done');
+                if (i === currentIdx) pill.classList.add('active');
+                else if (i < currentIdx) pill.classList.add('done');
+            });
+
+            if (screenId !== 'screen-camera') stopWebcam();
+        }
+
+        function selectLayout(id, cols, rows, element) {
+            document.querySelectorAll('.layout-option').forEach(el => el.classList.remove('selected'));
+            element.classList.add('selected');
+            currentLayout = { id, cols, rows, count: cols * rows };
+        }
+
+        // =========================================================================
+        // 3. CAMERA & TẢI ẢNH CÓ SẴN
+        // =========================================================================
+        function startCameraStep() {
+            capturedRawPhotos = [];
+            document.getElementById('miniStripPreview').innerHTML = '';
+            document.getElementById('goToPickerEarlyBtn').style.display = 'none';
+            updateShotBadge();
+            goToScreen('screen-camera');
+            startWebcam();
+        }
+
+        async function startWebcam() {
+            stopWebcam();
+            try {
+                mediaStream = await navigator.mediaDevices.getUserMedia({
+                    video: { width: { ideal: 1280 }, height: { ideal: 960 }, facingMode: currentFacingMode },
+                    audio: false
+                });
+                video.srcObject = mediaStream;
+            } catch (err) {
+                showToast('⚠️ Không mở được Camera! Bạn có thể dùng chức năng Tải ảnh từ máy.');
+            }
+        }
+
+        function stopWebcam() {
+            if (mediaStream) {
+                mediaStream.getTracks().forEach(t => t.stop());
+                mediaStream = null;
+                video.srcObject = null;
+            }
+        }
+
+        function toggleMirror() {
+            isMirrored = !isMirrored;
+            video.classList.toggle('mirrored', isMirrored);
+        }
+
+        function switchCameraFacing() {
+            currentFacingMode = currentFacingMode === 'user' ? 'environment' : 'user';
+            isMirrored = currentFacingMode === 'user';
+            video.classList.toggle('mirrored', isMirrored);
+            startWebcam();
+        }
+
+        filterSelect.addEventListener('change', (e) => {
+            currentFilter = e.target.value;
+            video.className = (isMirrored ? 'mirrored ' : '') + currentFilter;
+        });
+
+        function updateShotBadge() {
+            const targetTotal = Math.max(appConfig.totalShots, currentLayout.count);
+            document.getElementById('shotBadge').innerText = `${capturedRawPhotos.length} / ${targetTotal} tấm`;
+            document.getElementById('goToPickerEarlyBtn').style.display =
+                capturedRawPhotos.length >= currentLayout.count ? 'inline-flex' : 'none';
+        }
+
+        function captureCurrentFrame() {
+            playShutterSound();
+            const flash = document.getElementById('flashEffect');
+            flash.classList.add('active');
+            setTimeout(() => flash.classList.remove('active'), 280);
+
+            const temp = document.createElement('canvas');
+            temp.width = PHOTO_W;
+            temp.height = PHOTO_H;
+            const tCtx = temp.getContext('2d');
+
+            // Crop chuẩn 4:3 từ luồng video thực tế
+            const vw = video.videoWidth || PHOTO_W;
+            const vh = video.videoHeight || PHOTO_H;
+            const vRatio = vw / vh;
+            const tRatio = PHOTO_W / PHOTO_H;
+            let sx = 0, sy = 0, sw = vw, sh = vh;
+            if (vRatio > tRatio) {
+                sw = vh * tRatio;
+                sx = (vw - sw) / 2;
+            } else {
+                sh = vw / tRatio;
+                sy = (vh - sh) / 2;
+            }
+
+            if (isMirrored) {
+                tCtx.translate(PHOTO_W, 0);
+                tCtx.scale(-1, 1);
+            }
+            tCtx.drawImage(video, sx, sy, sw, sh, 0, 0, PHOTO_W, PHOTO_H);
+            capturedRawPhotos.push(temp);
+
+            const img = document.createElement('img');
+            img.src = temp.toDataURL('image/jpeg', 0.7);
+            img.className = currentFilter;
+            const strip = document.getElementById('miniStripPreview');
+            strip.appendChild(img);
+            strip.scrollLeft = strip.scrollWidth;
+            updateShotBadge();
+        }
+
+        function runCountdown(sec) {
+            return new Promise(resolve => {
+                let left = sec;
+                const cd = document.getElementById('countdownText');
+                cd.style.display = 'block';
+                cd.innerText = left;
+                const timer = setInterval(() => {
+                    left--;
+                    if (left > 0) cd.innerText = left;
+                    else { clearInterval(timer); cd.style.display = 'none'; resolve(); }
+                }, 1000);
+            });
+        }
+
+        async function shootSingleManual() {
+            if (isShooting) return;
+            const targetTotal = Math.max(appConfig.totalShots, currentLayout.count);
+            if (capturedRawPhotos.length >= targetTotal) {
+                return renderPhotoPickerScreen();
+            }
+            isShooting = true;
+            toggleCameraControls(true);
+            await runCountdown(parseInt(document.getElementById('timerSelect').value, 10));
+            captureCurrentFrame();
+            isShooting = false;
+            toggleCameraControls(false);
+
+            if (capturedRawPhotos.length >= targetTotal) {
+                setTimeout(renderPhotoPickerScreen, 600);
+            }
+        }
+
+        async function startContinuousShooting() {
+            if (isShooting) return;
+            isShooting = true;
+            toggleCameraControls(true);
+            capturedRawPhotos = [];
+            document.getElementById('miniStripPreview').innerHTML = '';
+            const targetTotal = Math.max(appConfig.totalShots, currentLayout.count);
+            const sec = parseInt(document.getElementById('timerSelect').value, 10);
+
+            for (let i = 0; i < targetTotal; i++) {
+                await runCountdown(sec);
+                captureCurrentFrame();
+            }
+
+            isShooting = false;
+            toggleCameraControls(false);
+            setTimeout(renderPhotoPickerScreen, 650);
+        }
+
+        function toggleCameraControls(disabled) {
+            document.getElementById('startShootBtn').disabled = disabled;
+            document.getElementById('singleShotBtn').disabled = disabled;
+            filterSelect.disabled = disabled;
+        }
+
+        async function handleDirectUpload(e) {
+            const files = Array.from(e.target.files || []).slice(0, 12);
+            if (!files.length) return;
+            if (files.length < currentLayout.count) {
+                showToast(`⚠️ Bố cục ${currentLayout.id} cần ít nhất ${currentLayout.count} ảnh!`);
+                e.target.value = '';
+                return;
+            }
+            capturedRawPhotos = [];
+            for (const file of files) {
+                const img = await loadFileAsImage(file);
+                const c = document.createElement('canvas');
+                c.width = PHOTO_W; c.height = PHOTO_H;
+                const cCtx = c.getContext('2d');
+                drawImageProp(cCtx, img, 0, 0, PHOTO_W, PHOTO_H, 0);
+                capturedRawPhotos.push(c);
+            }
+            e.target.value = '';
+            renderPhotoPickerScreen();
+        }
+
+        function loadFileAsImage(file) {
+            return new Promise((resolve) => {
+                const reader = new FileReader();
+                reader.onload = () => {
+                    const img = new Image();
+                    img.onload = () => resolve(img);
+                    img.src = reader.result;
+                };
+                reader.readAsDataURL(file);
+            });
+        }
+
+        // =========================================================================
+        // 4. CHỌN ẢNH
+        // =========================================================================
+        function renderPhotoPickerScreen() {
+            goToScreen('screen-picker');
+            selectedPhotoIndices = [];
+            document.getElementById('confirmSelectionBtn').disabled = true;
+            document.getElementById('pickerInstruction').innerText =
+                `Chọn đúng ${currentLayout.count} tấm theo thứ tự muốn xếp vào bố cục ${currentLayout.id}:`;
+
+            const grid = document.getElementById('pickerGrid');
+            grid.innerHTML = '';
+            capturedRawPhotos.forEach((canvasItem, idx) => {
+                const thumb = document.createElement('div');
+                thumb.className = 'photo-thumbnail';
+                thumb.onclick = () => toggleSelectPhoto(idx);
+                const img = document.createElement('img');
+                img.src = canvasItem.toDataURL('image/jpeg', 0.85);
+                img.className = currentFilter;
+                thumb.appendChild(img);
+                const badge = document.createElement('div');
+                badge.className = 'photo-badge';
+                badge.id = `badge-${idx}`;
+                thumb.appendChild(badge);
+                grid.appendChild(thumb);
+            });
+        }
+
+        function toggleSelectPhoto(idx) {
+            const pos = selectedPhotoIndices.indexOf(idx);
+            if (pos > -1) {
+                selectedPhotoIndices.splice(pos, 1);
+            } else {
+                if (selectedPhotoIndices.length >= currentLayout.count) {
+                    return showToast(`Chỉ được chọn tối đa ${currentLayout.count} ảnh`);
+                }
+                selectedPhotoIndices.push(idx);
+            }
+            syncPickerSelectionUI();
+        }
+
+        function autoSelectFirstPhotos() {
+            selectedPhotoIndices = [];
+            for (let i = 0; i < Math.min(currentLayout.count, capturedRawPhotos.length); i++) {
+                selectedPhotoIndices.push(i);
+            }
+            syncPickerSelectionUI();
+        }
+
+        function syncPickerSelectionUI() {
+            document.querySelectorAll('.photo-thumbnail').forEach((el, i) => {
+                const order = selectedPhotoIndices.indexOf(i);
+                const badge = document.getElementById(`badge-${i}`);
+                if (order > -1) {
+                    el.classList.add('selected');
+                    badge.innerText = order + 1;
+                } else {
+                    el.classList.remove('selected');
+                }
+            });
+            document.getElementById('confirmSelectionBtn').disabled =
+                selectedPhotoIndices.length !== currentLayout.count;
+        }
+
+        function retakePhotos() {
+            startCameraStep();
+        }
+
+        // =========================================================================
+        // 5. TRÌNH CHỈNH SỬA (KHUNG, FILTER, STICKER KÉO THẢ, QUÉT LỖ PNG)
+        // =========================================================================
+        function proceedToEditor() {
+            goToScreen('screen-editor');
+            currentFrameId = 'solid_white';
+            customSolidBg = null;
+            activeStickers = [];
+            document.getElementById('editorFilterSelect').value = currentFilter;
+            renderFrameGridForCurrentLayout();
+            drawCompiledCanvas();
+        }
+
+        function switchEditorTab(tabId, btn) {
+            document.querySelectorAll('.editor-tab-btn').forEach(b => b.classList.remove('active'));
+            btn.classList.add('active');
+            document.querySelectorAll('.editor-tab-pane').forEach(p => p.classList.remove('active'));
+            document.getElementById(tabId).classList.add('active');
+        }
+
+        function onEditorFilterChange(val) {
+            currentFilter = val;
+            filterSelect.value = val;
+            drawCompiledCanvas();
+        }
+
+        function setCustomFrameColor(bgHex, textHex) {
+            currentFrameId = 'solid_white';
+            customSolidBg = bgHex;
+            if (textHex) {
+                customSolidText = textHex;
+            } else {
+                // Tự chọn chữ sáng/tối dựa theo độ sáng nền
+                const c = bgHex.replace('#', '');
+                const r = parseInt(c.substr(0, 2), 16), g = parseInt(c.substr(2, 2), 16), b = parseInt(c.substr(4, 2), 16);
+                customSolidText = (r * 0.299 + g * 0.587 + b * 0.114) > 155 ? '#1e293b' : '#ffffff';
+            }
+            renderFrameGridForCurrentLayout();
+            drawCompiledCanvas();
+        }
+
+        function getAvailableFramesForLayout() {
+            const customForLayout = (appConfig.customFrames || []).filter(
+                f => !f.allowedLayouts || f.allowedLayouts.includes(currentLayout.id)
+            );
+            return [...customForLayout, ...BUILTIN_FRAMES];
+        }
+
+        function renderFrameGridForCurrentLayout() {
+            const grid = document.getElementById('dynamicFrameGrid');
+            grid.innerHTML = '';
+            const frames = getAvailableFramesForLayout();
+
+            frames.forEach(frame => {
+                const card = document.createElement('div');
+                card.className = 'frame-card' + (frame.id === currentFrameId ? ' active' : '');
+
+                const thumb = document.createElement('div');
+                thumb.className = 'frame-thumb';
+                if (frame.type === 'png') {
+                    thumb.innerHTML = `<img src="${frame.file}" alt="${frame.name}">`;
+                } else if (frame.type === 'gradient') {
+                    thumb.style.background = `linear-gradient(135deg, ${frame.c1}, ${frame.c2})`;
+                    thumb.style.color = frame.text;
+                    thumb.innerText = 'GRADIENT';
+                } else if (frame.type === 'film') {
+                    thumb.style.background = '#18181b';
+                    thumb.style.color = '#fbbf24';
+                    thumb.innerText = '🎞️ 35MM';
+                } else if (frame.type === 'grid') {
+                    thumb.style.backgroundColor = frame.bg;
+                    thumb.style.backgroundImage = `linear-gradient(${frame.line} 1px, transparent 1px), linear-gradient(90deg, ${frame.line} 1px, transparent 1px)`;
+                    thumb.style.backgroundSize = '12px 12px';
+                    thumb.style.color = frame.text;
+                    thumb.innerText = 'GRID';
+                } else {
+                    thumb.style.background = frame.bg;
+                    thumb.style.color = frame.text;
+                    thumb.innerText = 'CLASSIC';
+                }
+
+                const label = document.createElement('span');
+                label.style.fontSize = '12px';
+                label.style.fontWeight = '700';
+                label.innerText = frame.name;
+
+                card.appendChild(thumb);
+                card.appendChild(label);
+                card.onclick = () => {
+                    currentFrameId = frame.id;
+                    customSolidBg = null;
+                    renderFrameGridForCurrentLayout();
+                    drawCompiledCanvas();
+                };
+                grid.appendChild(card);
+            });
+        }
+
+        // Thuật toán BFS Auto-Detect lỗ trong suốt của khung PNG
+        function scanHolesInImage(img, expectedCount) {
+            const tempCanvas = document.createElement('canvas');
+            const scale = Math.min(1, 800 / Math.max(img.width, img.height));
+            const w = Math.floor(img.width * scale);
+            const h = Math.floor(img.height * scale);
+            tempCanvas.width = w;
+            tempCanvas.height = h;
+            const tCtx = tempCanvas.getContext('2d', { willReadFrequently: true });
+            tCtx.drawImage(img, 0, 0, w, h);
+            const data = tCtx.getImageData(0, 0, w, h).data;
+
+            const grid = new Uint8Array(w * h);
+            for (let i = 0; i < w * h; i++) grid[i] = data[i * 4 + 3] < 50 ? 1 : 0;
+
+            const queue = new Int32Array(w * h);
+            let qHead = 0, qTail = 0;
+
+            for (let x = 0; x < w; x++) {
+                if (grid[x] === 1) { grid[x] = 2; queue[qTail++] = x; }
+                if (grid[(h - 1) * w + x] === 1) { grid[(h - 1) * w + x] = 2; queue[qTail++] = (h - 1) * w + x; }
+            }
+            for (let y = 0; y < h; y++) {
+                if (grid[y * w] === 1) { grid[y * w] = 2; queue[qTail++] = y * w; }
+                if (grid[y * w + w - 1] === 1) { grid[y * w + w - 1] = 2; queue[qTail++] = y * w + w - 1; }
+            }
+
+            while (qHead < qTail) {
+                const curr = queue[qHead++];
+                const cx = curr % w, cy = Math.floor(curr / w);
+                if (cx > 0 && grid[curr - 1] === 1) { grid[curr - 1] = 2; queue[qTail++] = curr - 1; }
+                if (cx < w - 1 && grid[curr + 1] === 1) { grid[curr + 1] = 2; queue[qTail++] = curr + 1; }
+                if (cy > 0 && grid[curr - w] === 1) { grid[curr - w] = 2; queue[qTail++] = curr - w; }
+                if (cy < h - 1 && grid[curr + w] === 1) { grid[curr + w] = 2; queue[qTail++] = curr + w; }
+            }
+
+            const holes = [];
+            for (let i = 0; i < w * h; i++) {
+                if (grid[i] === 1) {
+                    let minX = w, maxX = 0, minY = h, maxY = 0, count = 0;
+                    qHead = 0; qTail = 0;
+                    queue[qTail++] = i; grid[i] = 3;
+                    while (qHead < qTail) {
+                        const curr = queue[qHead++];
+                        const cx = curr % w, cy = Math.floor(curr / w);
+                        if (cx < minX) minX = cx; if (cx > maxX) maxX = cx;
+                        if (cy < minY) minY = cy; if (cy > maxY) maxY = cy;
+                        count++;
+                        if (cx > 0 && grid[curr - 1] === 1) { grid[curr - 1] = 3; queue[qTail++] = curr - 1; }
+                        if (cx < w - 1 && grid[curr + 1] === 1) { grid[curr + 1] = 3; queue[qTail++] = curr + 1; }
+                        if (cy > 0 && grid[curr - w] === 1) { grid[curr - w] = 3; queue[qTail++] = curr - w; }
+                        if (cy < h - 1 && grid[curr + w] === 1) { grid[curr + w] = 3; queue[qTail++] = curr + w; }
+                    }
+                    if (count > w * h * 0.01) {
+                        holes.push({
+                            x: minX / scale, y: minY / scale,
+                            w: (maxX - minX + 1) / scale, h: (maxY - minY + 1) / scale,
+                            area: count
+                        });
+                    }
+                }
+            }
+            if (!holes.length) return null;
+            holes.sort((a, b) => b.area - a.area);
+            const top = holes.slice(0, expectedCount);
+            top.sort((a, b) => Math.abs(a.y - b.y) > a.h / 2 ? a.y - b.y : a.x - b.x);
+            return top;
+        }
+
+        function drawImageProp(targetCtx, img, x, y, w, h, bleed = 3) {
+            const imgRatio = img.width / img.height;
+            const targetRatio = w / h;
+            let srcX = 0, srcY = 0, srcW = img.width, srcH = img.height;
+            if (imgRatio > targetRatio) {
+                srcW = img.height * targetRatio;
+                srcX = (img.width - srcW) / 2;
+            } else {
+                srcH = img.width / targetRatio;
+                srcY = (img.height - srcH) / 2;
+            }
+            targetCtx.drawImage(img, srcX, srcY, srcW, srcH, x - bleed, y - bleed, w + bleed * 2, h + bleed * 2);
+        }
+
+        function roundRectPath(c, x, y, w, h, r) {
+            c.beginPath();
+            c.moveTo(x + r, y); c.lineTo(x + w - r, y); c.quadraticCurveTo(x + w, y, x + w, y + r);
+            c.lineTo(x + w, y + h - r); c.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+            c.lineTo(x + r, y + h); c.quadraticCurveTo(x, y + h, x, y + h - r);
+            c.lineTo(x, y + r); c.quadraticCurveTo(x, y, x + r, y);
+            c.closePath();
+        }
+
+        async function drawCompiledCanvas() {
+            const { cols, rows, count } = currentLayout;
+            const frames = getAvailableFramesForLayout();
+            const frameObj = frames.find(f => f.id === currentFrameId) || BUILTIN_FRAMES[0];
+
+            if (frameObj.type === 'png') {
+                await new Promise(resolve => {
+                    const img = new Image();
+                    img.onload = () => {
+                        const holes = scanHolesInImage(img, count);
+                        canvas.width = img.width;
+                        canvas.height = img.height;
+                        ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+                        ctx.save();
+                        ctx.filter = FILTER_CONFIGS[currentFilter] || 'none';
+                        if (holes) {
+                            for (let i = 0; i < Math.min(count, holes.length); i++) {
+                                const h = holes[i];
+                                drawImageProp(ctx, capturedRawPhotos[selectedPhotoIndices[i]], h.x, h.y, h.w, h.h, 3);
+                            }
+                        } else {
+                            const pad = Math.round(canvas.width * 0.04);
+                            const cellW = (canvas.width - pad * (cols + 1)) / cols;
+                            const cellH = cellW * 0.75;
+                            for (let i = 0; i < count; i++) {
+                                const r = Math.floor(i / cols), c = i % cols;
+                                drawImageProp(ctx, capturedRawPhotos[selectedPhotoIndices[i]], pad + c * (cellW + pad), pad + r * (cellH + pad), cellW, cellH, 0);
+                            }
+                        }
+                        ctx.restore();
+                        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+                        drawStickersOnCanvas();
+                        resolve();
+                    };
+                    img.onerror = () => resolve();
+                    img.src = frameObj.file;
+                });
+                return;
+            }
+
+            // Vẽ các khung Vector / Procedural dựng sẵn
+            const isFilm = frameObj.type === 'film';
+            const sidePad = isFilm ? 68 : 34;
+            const gap = 26;
+            const topPad = 36;
+            const bottomMargin = 140;
+
+            canvas.width = cols * PHOTO_W + (cols - 1) * gap + sidePad * 2;
+            canvas.height = topPad + rows * PHOTO_H + (rows - 1) * gap + bottomMargin;
+
+            // 1. Nền khung
+            if (customSolidBg) {
+                ctx.fillStyle = customSolidBg;
+                ctx.fillRect(0, 0, canvas.width, canvas.height);
+            } else if (frameObj.type === 'gradient') {
+                const grad = ctx.createLinearGradient(0, 0, canvas.width, canvas.height);
+                grad.addColorStop(0, frameObj.c1);
+                grad.addColorStop(1, frameObj.c2);
+                ctx.fillStyle = grad;
+                ctx.fillRect(0, 0, canvas.width, canvas.height);
+            } else {
+                ctx.fillStyle = frameObj.bg;
+                ctx.fillRect(0, 0, canvas.width, canvas.height);
+            }
+
+            // Họa tiết lưới caro Y2K
+            if (!customSolidBg && frameObj.type === 'grid') {
+                ctx.strokeStyle = frameObj.line;
+                ctx.lineWidth = 2;
+                for (let x = 0; x < canvas.width; x += 36) {
+                    ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, canvas.height); ctx.stroke();
+                }
+                for (let y = 0; y < canvas.height; y += 36) {
+                    ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(canvas.width, y); ctx.stroke();
+                }
+            }
+
+            // Đục lỗ cuộn phim 35mm hai bên mép
+            if (!customSolidBg && isFilm) {
+                ctx.fillStyle = '#f8fafc';
+                for (let y = 26; y < canvas.height - 26; y += 54) {
+                    roundRectPath(ctx, 18, y, 28, 20, 4); ctx.fill();
+                    roundRectPath(ctx, canvas.width - 46, y, 28, 20, 4); ctx.fill();
+                }
+            }
+
+            // 2. Vẽ từng tấm ảnh với Filter đang chọn
+            for (let i = 0; i < count; i++) {
+                const photo = capturedRawPhotos[selectedPhotoIndices[i]];
+                if (!photo) continue;
+                const r = Math.floor(i / cols), c = i % cols;
+                const x = sidePad + c * (PHOTO_W + gap);
+                const y = topPad + r * (PHOTO_H + gap);
+
+                ctx.save();
+                roundRectPath(ctx, x, y, PHOTO_W, PHOTO_H, isFilm ? 6 : 14);
+                ctx.clip();
+                ctx.filter = FILTER_CONFIGS[currentFilter] || 'none';
+                ctx.drawImage(photo, x, y, PHOTO_W, PHOTO_H);
+                ctx.restore();
+            }
+
+            // 3. Chú thích & Dấu ngày tháng
+            const textColor = customSolidBg ? customSolidText : frameObj.text;
+            const customText = document.getElementById('customCaptionInput').value.trim();
+            const caption = customText || appConfig.footerText;
+            const showDate = document.getElementById('showDateStamp').checked;
+
+            ctx.fillStyle = textColor;
+            ctx.textAlign = 'center';
+            ctx.font = '800 36px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
+            ctx.fillText(caption, canvas.width / 2, canvas.height - (showDate ? 68 : 54));
+
+            if (showDate) {
+                const today = new Date().toLocaleDateString('vi-VN', { day: '2-digit', month: '2-digit', year: 'numeric' });
+                ctx.globalAlpha = 0.72;
+                ctx.font = '600 22px monospace';
+                ctx.fillText(today, canvas.width / 2, canvas.height - 30);
+                ctx.globalAlpha = 1;
+            }
+
+            drawStickersOnCanvas();
+        }
+
+        // --- STICKERS ---
+        function initStickerPalette() {
+            const wrap = document.getElementById('stickerPalette');
+            wrap.innerHTML = '';
+            STICKER_LIST.forEach(emoji => {
+                const btn = document.createElement('button');
+                btn.className = 'sticker-btn';
+                btn.innerText = emoji;
+                btn.onclick = () => {
+                    activeStickers.push({
+                        emoji,
+                        x: canvas.width / 2 + (Math.random() * 80 - 40),
+                        y: canvas.height / 2 + (Math.random() * 80 - 40),
+                        size: Math.round(Math.min(canvas.width, canvas.height) * 0.13)
+                    });
+                    drawCompiledCanvas();
+                };
+                wrap.appendChild(btn);
+            });
+        }
+
+        function drawStickersOnCanvas() {
+            activeStickers.forEach(s => {
+                ctx.save();
+                ctx.font = `${s.size}px sans-serif`;
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.fillText(s.emoji, s.x, s.y);
+                ctx.restore();
+            });
+        }
+
+        function undoSticker() {
+            activeStickers.pop();
+            drawCompiledCanvas();
+        }
+
+        function clearStickers() {
+            activeStickers = [];
+            drawCompiledCanvas();
+        }
+
+        function getCanvasPointerPos(e) {
+            const rect = canvas.getBoundingClientRect();
+            const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+            const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+            return {
+                x: (clientX - rect.left) * (canvas.width / rect.width),
+                y: (clientY - rect.top) * (canvas.height / rect.height)
+            };
+        }
+
+        function handleDragStart(e) {
+            if (!activeStickers.length) return;
+            const pos = getCanvasPointerPos(e);
+            for (let i = activeStickers.length - 1; i >= 0; i--) {
+                const s = activeStickers[i];
+                const hit = s.size * 0.65;
+                if (Math.abs(pos.x - s.x) <= hit && Math.abs(pos.y - s.y) <= hit) {
+                    draggingStickerIdx = i;
+                    dragOffset = { x: pos.x - s.x, y: pos.y - s.y };
+                    e.preventDefault();
+                    break;
+                }
+            }
+        }
+
+        function handleDragMove(e) {
+            if (draggingStickerIdx === -1) return;
+            e.preventDefault();
+            const pos = getCanvasPointerPos(e);
+            activeStickers[draggingStickerIdx].x = pos.x - dragOffset.x;
+            activeStickers[draggingStickerIdx].y = pos.y - dragOffset.y;
+            drawCompiledCanvas();
+        }
+
+        function handleDragEnd() { draggingStickerIdx = -1; }
+
+        canvas.addEventListener('mousedown', handleDragStart);
+        window.addEventListener('mousemove', handleDragMove);
+        window.addEventListener('mouseup', handleDragEnd);
+        canvas.addEventListener('touchstart', handleDragStart, { passive: false });
+        window.addEventListener('touchmove', handleDragMove, { passive: false });
+        window.addEventListener('touchend', handleDragEnd);
+
+        // =========================================================================
+        // 6. TẢI ẢNH HD & VIDEO RECAP
+        // =========================================================================
+        function downloadFinalImage() {
+            const link = document.createElement('a');
+            link.download = `${appConfig.filePrefix}_${Date.now()}.png`;
+            link.href = canvas.toDataURL('image/png', 1.0);
+            link.click();
+            showToast('⬇️ Đang tải ảnh nét căng về máy!');
+        }
+
+        async function downloadRecapVideo() {
+            if (typeof MediaRecorder === 'undefined' || !HTMLCanvasElement.prototype.captureStream) {
+                return showToast('⚠️ Trình duyệt này không hỗ trợ xuất video trực tiếp.');
+            }
+            showToast('🎬 Đang tạo Video Recap (khoảng 3 giây)...');
+            const vCanvas = document.createElement('canvas');
+            vCanvas.width = PHOTO_W;
+            vCanvas.height = PHOTO_H + 80;
+            const vCtx = vCanvas.getContext('2d');
+
+            const stream = vCanvas.captureStream(30);
+            const recorder = new MediaRecorder(stream, { mimeType: 'video/webm' });
+            const chunks = [];
+            recorder.ondataavailable = (e) => { if (e.data.size > 0) chunks.push(e.data); };
+
+            const done = new Promise(resolve => {
+                recorder.onstop = () => {
+                    const blob = new Blob(chunks, { type: 'video/webm' });
+                    const a = document.createElement('a');
+                    a.href = URL.createObjectURL(blob);
+                    a.download = `${appConfig.filePrefix}_Recap_${Date.now()}.webm`;
+                    a.click();
+                    URL.revokeObjectURL(a.href);
+                    showToast('✅ Đã xuất xong Video Recap!');
+                    resolve();
+                };
+            });
+
+            recorder.start();
+            const seq = [...selectedPhotoIndices, ...selectedPhotoIndices];
+            for (const idx of seq) {
+                vCtx.fillStyle = '#ffffff';
+                vCtx.fillRect(0, 0, vCanvas.width, vCanvas.height);
+                vCtx.save();
+                vCtx.filter = FILTER_CONFIGS[currentFilter] || 'none';
+                vCtx.drawImage(capturedRawPhotos[idx], 0, 0, PHOTO_W, PHOTO_H);
+                vCtx.restore();
+                vCtx.fillStyle = '#1e293b';
+                vCtx.font = 'bold 26px sans-serif';
+                vCtx.textAlign = 'center';
+                vCtx.fillText(appConfig.footerText, PHOTO_W / 2, PHOTO_H + 48);
+                await new Promise(r => setTimeout(r, 420));
+            }
+            recorder.stop();
+            await done;
+        }
+
+        function resetSession() {
+            capturedRawPhotos = [];
+            selectedPhotoIndices = [];
+            activeStickers = [];
+            goToScreen('screen-welcome');
+        }
+
+        // Khởi chạy
+        applyAppConfig();
+        checkAdminMode();
+        initStickerPalette();
+    </script>
+</body>
+</html>
